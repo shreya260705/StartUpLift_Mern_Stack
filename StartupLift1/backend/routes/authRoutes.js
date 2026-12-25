@@ -194,71 +194,6 @@ router.get("/auth-status", async (req, res) => {
   }
 });
 
-// Test route to check users in database - UPDATED with phone
-router.get("/test-users", async (req, res) => {
-  try {
-    const users = await User.find().select('name email phone role isVerified authMethod');
-    res.json({
-      success: true,
-      users: users
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching users',
-      error: error.message
-    });
-  }
-});
-
-// Create test user (remove this in production) - UPDATED with phone
-router.post("/create-test-user", async (req, res) => {
-  try {
-    const { email, password, name, role, phone } = req.body;
-
-    // Check if user already exists
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return res.status(400).json({
-        success: false,
-        message: 'User already exists'
-      });
-    }
-
-    // Create new user with phone
-    const user = new User({
-      name: name || "Test User",
-      email: email || "test@example.com",
-      password: password || "password123",
-      role: role || "User",
-      phone: phone || null, // Added phone field
-      isVerified: true,
-      authMethod: 'local'
-    });
-
-    await user.save();
-
-    res.json({
-      success: true,
-      message: 'Test user created successfully',
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone, // Include phone in response
-        role: user.role,
-        authMethod: user.authMethod
-      }
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error creating test user',
-      error: error.message
-    });
-  }
-});
-
 // Protected routes (must come after public routes)
 router.get("/me", protect, getProfile);
 
@@ -296,7 +231,7 @@ router.put("/profile", protect, async (req, res) => {
 });
 
 // Admin route
-router.get("/admin-dashboard", protect, authorizeRoles("admin"), (req, res) => {
+router.get("/admin-dashboard", protect, authorizeRoles("Admin"), (req, res) => {
   res.json({ message: `Welcome Admin ${req.user.name}` });
 });
 
@@ -331,125 +266,6 @@ router.get("/google/logout", (req, res) => {
     if (err) return res.status(500).json({ message: "Logout error" });
     res.redirect(`${process.env.CLIENT_URL}/login`);
   });
-});
-
-// Create admin test user (remove in production) - UPDATED with phone
-router.post("/create-admin-user", async (req, res) => {
-  try {
-    const { email, password, name, phone } = req.body;
-
-    // Check if user already exists
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return res.status(400).json({
-        success: false,
-        message: 'User already exists'
-      });
-    }
-
-    // Create new admin user with phone
-    const user = new User({
-      name: name || "Admin User",
-      email: email || "admin@example.com",
-      password: password || "admin123",
-      phone: phone || null, // Added phone field
-      role: "Admin", // Set role as Admin
-      isVerified: true,
-      authMethod: 'local'
-    });
-
-    await user.save();
-
-    res.json({
-      success: true,
-      message: 'Admin user created successfully',
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone, // Include phone in response
-        role: user.role
-      }
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error creating admin user',
-      error: error.message
-    });
-  }
-});
-
-// Check if admin users exist - UPDATED with phone
-router.get("/check-admin-users", async (req, res) => {
-  try {
-    const adminUsers = await User.find({ role: "Admin" }).select('name email phone role');
-
-    res.json({
-      success: true,
-      count: adminUsers.length,
-      adminUsers: adminUsers
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error checking admin users',
-      error: error.message
-    });
-  }
-});
-
-// Create admin user with env credentials - UPDATED with phone
-router.get("/setup-admin", async (req, res) => {
-  try {
-    // Check if admin already exists
-    const existingAdmin = await User.findOne({ email: process.env.ADMIN_EMAIL });
-
-    if (existingAdmin) {
-      return res.json({
-        success: true,
-        message: 'Admin user already exists',
-        user: {
-          id: existingAdmin._id,
-          name: existingAdmin.name,
-          email: existingAdmin.email,
-          phone: existingAdmin.phone, // Include phone in response
-          role: existingAdmin.role
-        }
-      });
-    }
-
-    // Create new admin user
-    const adminUser = new User({
-      name: "System Administrator",
-      email: process.env.ADMIN_EMAIL,
-      password: process.env.ADMIN_PASSWORD,
-      phone: process.env.ADMIN_PHONE || null, // Added phone field
-      role: "Admin",
-      isVerified: true,
-      authMethod: 'local'
-    });
-
-    await adminUser.save();
-
-    res.json({
-      success: true,
-      message: 'Admin user created successfully',
-      user: {
-        id: adminUser._id,
-        name: adminUser.name,
-        email: adminUser.email,
-        phone: adminUser.phone, // Include phone in response
-        role: adminUser.role
-      }
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Error creating admin user',
-      error: error.message
-    });
-  }
 });
 
 export default router;
